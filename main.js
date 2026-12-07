@@ -87,7 +87,7 @@ function drawStory(dt) {
         y += 54;
     }
     button('◀ VOLVER', 40, 484, 150, 40, () => { scene = 'select'; });
-    button('▶ FASE 1', 770, 484, 150, 40, () => { scene = 'fase1'; }, true);
+    button('▶ FASE 1', 770, 484, 150, 40, () => { iniciarFase1(HEROES[sel]); scene = 'fase1'; }, true);
 }
 function drawFase1(dt) {
     ctx.fillStyle = '#0a0605'; ctx.fillRect(0, 0, W, H); vignette();
@@ -104,7 +104,7 @@ function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     btns = [];
     ctx.clearRect(0, 0, W, H);
-    if (scene === 'select') drawSelect(dt); else if (scene === 'story') drawStory(dt); else drawFase1(dt);
+    if (scene === 'select') drawSelect(dt); else if (scene === 'story') drawStory(dt); else if (G) { actualizarFase1(dt); dibujarFase1(dt); } else drawFase1(dt);
     requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -115,18 +115,22 @@ function whatsAt(p) {
     if (scene === 'select') for (const s of slotList()) if (s.k === 'hero' && Math.abs(p.x - s.x) < 70 && p.y > s.y - 230 * s.s && p.y < s.y + 40) return { hero: s.i };
     return null;
 }
-cv.addEventListener('pointermove', e => { hover = whatsAt(pos(e)); cv.style.cursor = hover ? 'pointer' : 'default'; });
+cv.addEventListener('pointermove', e => { if (scene === 'fase1') ponerPuntero(pos(e)); hover = whatsAt(pos(e)); cv.style.cursor = hover ? 'pointer' : 'default'; });
 cv.addEventListener('pointerdown', e => {
     const w = whatsAt(pos(e)); hover = w;
-    if (!w) return;
+    if (!w) { if (scene === 'fase1') clicFase1(pos(e), e.button === 2); return; }
     if (w.b) w.b.onClick(); else if (w.hero !== undefined) sel = w.hero;
 });
+addEventListener('pointerup', sueltaFase1);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keyup', e => teclaFase1(e, false));
 addEventListener('keydown', e => {
+    if (scene === 'fase1' && G) { teclaFase1(e, true); return; }
     if (scene === 'select') {
         if (e.code === 'ArrowLeft') sel = (sel + HEROES.length - 1) % HEROES.length;
         if (e.code === 'ArrowRight') sel = (sel + 1) % HEROES.length;
         if (e.code === 'Enter' || e.code === 'Space') scene = 'story';
     } else if (scene === 'story') {
-        if (e.code === 'Escape') scene = 'select'; if (e.code === 'Enter') scene = 'fase1';
+        if (e.code === 'Escape') scene = 'select'; if (e.code === 'Enter') { iniciarFase1(HEROES[sel]); scene = 'fase1'; }
     } else if (e.code === 'Escape') scene = 'story';
 });

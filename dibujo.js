@@ -105,8 +105,9 @@ function drawFire(x, y, t, dt) {
 }
 
 /* ---------- los personajes ---------- */
-function drawHero(h, x, y, t, sc, sel) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+/* opts (para dibujarla dentro del juego): flip = mirar a la izquierda, noAura, bob = rebote al caminar (px), cast = brazo levantado */
+function drawHero(h, x, y, t, sc, sel, opts = {}) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(opts.flip ? -sc : sc, sc);
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.beginPath(); ctx.ellipse(0, 2, 50, 11, 0, 0, 7); ctx.fill();
     if (sel) {   // aro de luz en el piso
         ctx.strokeStyle = hexA(h.color, 0.85); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(0, 2, 62, 14, 0, 0, 7); ctx.stroke();
@@ -115,8 +116,8 @@ function drawHero(h, x, y, t, sc, sel) {
     const pulse = 0.8 + 0.2 * Math.sin(t * 3 + x);
     const ag = ctx.createRadialGradient(0, -110, 10, 0, -110, 150);
     ag.addColorStop(0, hexA(h.color, (sel ? 0.34 : 0.16) * pulse)); ag.addColorStop(1, hexA(h.color, 0));
-    ctx.fillStyle = ag; ctx.fillRect(-160, -270, 320, 300);
-    ctx.translate(0, Math.sin(t * 2 + x * 0.1) * 1.6);
+    if (!opts.noAura) { ctx.fillStyle = ag; ctx.fillRect(-160, -270, 320, 300); }
+    ctx.translate(0, opts.bob !== undefined ? -Math.abs(Math.sin(t * 11)) * opts.bob : Math.sin(t * 2 + x * 0.1) * 1.6);
 
     const tez = h.tez || '#b57d57';
     // bastón (detrás de la mano)

@@ -15,14 +15,16 @@ const HEROES = [
         id: 'mena1', name: 'MENA 1', clase: 'Hechicera de Hielo',
         desc: 'Congela a los enemigos con su báculo de cristal. Tranquila y calculadora: nunca pierde la calma, ni siquiera frente a un zombi.',
         vida: 60, mana: 90, rapidez: 55,
-        color: '#7fe3ff', vestido: ['#3f7fe8', '#1b3d8f'], borde: '#c4f6ff', piel: false, arma: 'baston',
+        color: '#7fe3ff', vestido: ['#3f7fe8', '#1b3d8f'], borde: '#c4f6ff', piel: false, arma: 'baston', poder: 'hielo',
+        habilidades: ['Dardo de Hielo', 'Nova Helada'],
         foto: 'caras/hermana1-magica.webp', cabeza: { cx: 0.504, cy: 0.33, rx: 0.285, ry: 0.27 }, brillo: 1.4,
     },
     {
         id: 'victoria', name: 'VICTORIA', clase: 'Maga de Tormentas',
         desc: 'Invoca esferas de energía y rayos. Valiente, ruidosa y siempre lista para la pelea: primero ataca y después pregunta.',
         vida: 75, mana: 65, rapidez: 70,
-        color: '#b79bff', vestido: ['#34479e', '#1a2563'], borde: '#e4eafa', piel: true, arma: 'orbes',
+        color: '#b79bff', vestido: ['#34479e', '#1a2563'], borde: '#e4eafa', piel: true, arma: 'orbes', poder: 'rayo',
+        habilidades: ['Esfera Eléctrica', 'Cadena de Rayos'],
         foto: 'caras/victoria.jpg', cabeza: { cx: 0.54, cy: 0.27, rx: 0.285, ry: 0.225 }, brillo: 1.05,
     },
 ];
