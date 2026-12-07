@@ -11,6 +11,9 @@ for (const h of HEROES) {
     h.img = new Image();
     h.img.onload = () => { h.ok = true; h.headC = null; };
     h.img.src = h.foto;
+    // vistas de cuerpo entero para el juego: caras/sprite-<id>-<vista>.png
+    h.vistas = {};
+    for (const v of ['front', 'back', 'left', 'right']) { h.vistas[v] = new Image(); h.vistas[v].src = 'caras/sprite-' + h.id + '-' + v + '.png'; }
 }
 const hexA = (hex, a) => {
     const n = parseInt(hex.slice(1), 16);

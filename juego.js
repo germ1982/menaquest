@@ -229,7 +229,7 @@ function castPrimario(a) {
     const P = G.P, S = statsMax(P), h = P.h, hielo = h.poder === 'hielo';
     if (P.cd1 > 0) return false;
     const ang = Math.atan2(a.y + 22 - P.y, a.x - P.x), v = hielo ? 520 : 680;
-    P.face = Math.cos(ang) >= 0 ? 1 : -1; P.cast = 0.22; P.cd1 = hielo ? 0.4 : 0.45;
+    P.face = Math.cos(ang) >= 0 ? 1 : -1; P.aim = ang; P.cast = 0.22; P.cd1 = hielo ? 0.4 : 0.45;
     proyectil({ x: P.x + Math.cos(ang) * 20, y: P.y + Math.sin(ang) * 20, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, de: 'p', dmg: S.dmg * (hielo ? 1 : 1.15), c: h.color, hielo, l: 0.75 });
     SFX.disparo(); return true;
 }
@@ -504,7 +504,7 @@ function dibujarZombi(e, t) {
     ctx.save(); ctx.translate(e.x, e.y);
     ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 2, e.r * 1.1, e.r * 0.45, 0, 0, 6.3); ctx.fill();
     if (k) { ctx.globalAlpha = Math.max(0, 1 - k / 1.1); ctx.rotate(0.001); ctx.scale(1, Math.max(0.15, 1 - k * 1.4)); }
-    ctx.scale(e.face * s, s);
+    ctx.scale(e.face * s * 1.35, s * 1.35);
     const paso = e.muerto ? 0 : Math.sin(e.fase * (d.vel > 100 ? 14 : 7)) * 3, golpe = (e.golpe || 0) > 0 ? 8 : 0;
     const carga = e.estado === 'golpe' || e.estado === 'embestida' && e.fasePrep > 0;
     // piernas
@@ -534,7 +534,7 @@ function dibujarZombi(e, t) {
     ctx.restore();
     // barra de vida
     if (!k && e.hp < e.maxhp && !d.boss) {
-        const w = 30 * Math.max(1, s * 0.8), y = e.y - 50 * s - 6;
+        const w = 30 * Math.max(1, s * 0.8), y = e.y - 70 * s - 6;
         ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 6); ctx.fillStyle = '#d9453a'; ctx.fillRect(e.x - w / 2, y, w * e.hp / e.maxhp, 4);
     }
     if (e.stun > 0 || e.lento > 0) { ctx.fillStyle = 'rgba(160,230,255,.35)'; ctx.beginPath(); ctx.arc(e.x, e.y - 24 * s, 20 * s, 0, 6.3); ctx.fill(); }
@@ -554,12 +554,49 @@ function dibujarSuelo(s, t) {
 }
 function dibujarJugador(t) {
     const P = G.P, muerta = G.estado === 'muerta';
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 2, 18, 7, 0, 0, 6.3); ctx.fill();
+    // hacia dónde mira: hacia donde dispara, o hacia donde camina
+    let dx = P.x - (P.px ?? P.x), dy = P.y - (P.py ?? P.y); P.px = P.x; P.py = P.y;
+    const seMueve = Math.hypot(dx, dy) > 0.3;
+    if (P.cast > 0 && P.aim !== undefined) { dx = Math.cos(P.aim); dy = Math.sin(P.aim); }
+    if (Math.hypot(dx, dy) > 0.3) P.dir = Math.abs(dx) > Math.abs(dy) * 0.8 ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'front' : 'back');
+    P.anda = (P.anda || 0) + ((P.camina && !muerta ? 1 : 0) - (P.anda || 0)) * 0.15;       // arranca y frena suave
+    const anda = P.anda, lado = P.dir === 'right' ? 1 : P.dir === 'left' ? -1 : 0;
+    const lanza = muerta ? 0 : Math.sin(Math.min(1, P.cast / 0.22) * Math.PI);             // 0..1 durante el hechizo
+    const golpe = Math.min(1, P.flash / 0.15);
+    const caida = muerta ? Math.min(1, G.muerteT / 0.6) : 0;
+    const paso = Math.abs(Math.sin(t * 8.5)) * anda;
+
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 2, 24 - paso * 3, 9 - paso, 0, 0, 6.3); ctx.fill();
+    // estela: nieve o chispas al caminar
+    if (seMueve && Math.random() < 0.55) G.parts.push({ k: 'sp', x: P.x - dx * 6 + (Math.random() - .5) * 30, y: P.y - Math.random() * 34, vx: -dx * 12, vy: P.h.poder === 'hielo' ? 18 : -22, l: 0.55, c: Math.random() < 0.3 ? '#ffffff' : P.h.color });
+
+    const im = P.h.vistas[P.dir || 'front'];
     ctx.save();
-    if (P.flash > 0 || (P.inv > 0.5 && Math.floor(t * 12) % 2)) ctx.globalAlpha = 0.6;
-    if (muerta) { ctx.translate(P.x, P.y); ctx.rotate(-1.4); ctx.translate(-P.x, -P.y); }
-    drawHero(P.h, P.x, P.y, t, 0.27, false, { flip: P.face < 0, noAura: true, bob: P.camina ? 3 : undefined, cast: P.cast > 0 });
+    if (golpe > 0 || (P.inv > 0.5 && Math.floor(t * 12) % 2)) ctx.globalAlpha = 0.65;
+    if (!im.complete || !im.naturalWidth) { drawHero(P.h, P.x, P.y, t, 0.27, false, { flip: P.face < 0, noAura: true }); ctx.restore(); return; }
+    const alto = 118, ancho = im.naturalWidth * alto / im.naturalHeight;
+    const ax = P.aim !== undefined ? Math.cos(P.aim) : 0;
+    ctx.translate(P.x + ax * lanza * 9 - ax * golpe * 5 + Math.sin(golpe * 25) * golpe * 3, P.y + 6 - paso * 4);
+    ctx.rotate(lado * anda * 0.05 + ax * lanza * 0.12 + Math.sin(t * 8.5) * 0.02 * anda);
+    const respira = Math.sin(t * 2.2) * 0.012 * (1 - anda);
+    ctx.scale((1 - respira * 0.5 + lanza * 0.04) * (1 + caida * 0.35), (1 + respira + paso * 0.025 - lanza * 0.03) * (1 - caida * 0.72));
+    // se dibuja en franjas horizontales para que el vestido y el pelo ondeen
+    const N = 40, hs = im.naturalHeight / N, hd = alto / N;
+    for (let i = 0; i < N; i++) {
+        const k = (i + 0.5) / N;                                  // 0 = cabeza, 1 = ruedo
+        const falda = Math.max(0, (k - 0.42) / 0.58), pelo = Math.max(0, (0.3 - k) / 0.3);
+        let off = Math.sin(t * (2.4 + anda * 6) - k * 7) * falda * (1.3 + anda * 4.5) - lado * falda * falda * anda * 8;
+        off += Math.sin(t * (3 + anda * 4) + k * 14) * pelo * (0.5 + anda * 1.2) - lado * pelo * anda * 2.5;
+        const ensancha = 1 + falda * (Math.sin(t * 17) * 0.035 * anda + lanza * 0.08);
+        ctx.drawImage(im, 0, i * hs, im.naturalWidth, Math.min(hs + 1.5, im.naturalHeight - i * hs), -ancho * ensancha / 2 + off, -alto + i * hd, ancho * ensancha, hd + 0.7);
+    }
     ctx.restore();
+    // destello en la mano al lanzar
+    if (lanza > 0.05) {
+        const hx = P.x + Math.cos(P.aim) * 30, hy = P.y - 52 + Math.sin(P.aim) * 18, r = 8 + lanza * 22;
+        const g = ctx.createRadialGradient(hx, hy, 1, hx, hy, r); g.addColorStop(0, '#fff'); g.addColorStop(0.35, hexA(P.h.color, 0.85)); g.addColorStop(1, hexA(P.h.color, 0));
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = lanza; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy, r, 0, 6.3); ctx.fill(); ctx.restore();
+    }
 }
 function dibujarFase1(dt) {
     const P = G.P, t = G.t;

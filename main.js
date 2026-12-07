@@ -33,31 +33,57 @@ function bar(label, v, x, y, w, color) {
 }
 
 /* ---------- elegir personaje ---------- */
-function slotList() {
-    const items = HEROES.map((h, i) => ({ k: 'hero', i })).concat(Array.from({ length: PROXIMOS }, () => ({ k: 'lock' })));
-    items.forEach((it, n) => {
-        const side = n % 2 === 0 ? -1 : 1, ring = Math.floor(n / 2);
-        it.x = 480 + side * (165 + ring * 160); it.y = ring === 0 ? 432 : 412; it.s = ring === 0 ? 1 : 0.9;
-    });
-    return items;
+function slotList() {          // cartas: bloqueada · heroína · heroína · bloqueada
+    const out = [], y = 146, h = 310;
+    out.push({ k: 'lock', x: 34, y: y + 24, w: 168, h: h - 48 });
+    HEROES.forEach((_, i) => out.push({ k: 'hero', i, x: 222 + i * 266, y, w: 250, h }));
+    out.push({ k: 'lock', x: 758, y: y + 24, w: 168, h: h - 48 });
+    return out;
+}
+function drawCard(s, on, hov) {
+    const hr = HEROES[s.i], grow = on ? 5 : hov ? 3 : 0;
+    const x = s.x - grow, y = s.y - grow, w = s.w + grow * 2, h = s.h + grow * 2;
+    ctx.save();
+    if (on) { ctx.shadowColor = hr.color; ctx.shadowBlur = 34 + Math.sin(t * 3) * 10; }
+    ctx.fillStyle = '#0b0807'; ctx.fillRect(x, y, w, h); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    if (hr.ok) {                          // la ilustración entera, llenando la carta, con un leve movimiento
+        const im = hr.img, z = Math.max(w / im.width, h / im.height) * (on ? 1.04 + Math.sin(t * 0.7) * 0.025 : 1);
+        ctx.filter = on ? 'none' : 'brightness(' + (hov ? 0.8 : 0.5) + ') saturate(0.7)';
+        ctx.drawImage(im, x + (w - im.width * z) / 2, y + (h - im.height * z) * 0.15, im.width * z, im.height * z);
+        ctx.filter = 'none';
+    }
+    if (on) for (let i = 0; i < 26; i++) {      // chispas del poder
+        const k = (t * (0.12 + (i % 5) * 0.025) + i * 0.137) % 1;
+        const px = x + ((i * 97) % 100) / 100 * w + Math.sin(t * 1.5 + i) * 8, py = y + h - k * h;
+        ctx.globalAlpha = Math.sin(k * Math.PI) * 0.9; ctx.fillStyle = i % 3 ? hr.color : '#fff';
+        ctx.beginPath(); ctx.arc(px, py, 1 + (i % 3), 0, 6.3); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const g = ctx.createLinearGradient(0, y + h - 90, 0, y + h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.92)');
+    ctx.fillStyle = g; ctx.fillRect(x, y + h - 90, w, 90);
+    ctx.restore();
+    ctx.strokeStyle = on ? GOLD : '#6b5a38'; ctx.lineWidth = on ? 3 : 1.5; ctx.strokeRect(x, y, w, h);
+    ctx.strokeStyle = on ? 'rgba(232,200,114,.45)' : 'rgba(232,200,114,.15)'; ctx.lineWidth = 1; ctx.strokeRect(x + 6, y + 6, w - 12, h - 12);
+    text(hr.name, x + w / 2, y + h - 32, 24, on ? GOLD : '#b9a98a', 'center');
+    text(hr.clase, x + w / 2, y + h - 13, 13, hr.color, 'center', '400', false);
 }
 function drawSelect(dt) {
-    drawBackground();
-    const slots = slotList();
-    for (const s of [...slots].sort((a, b) => a.y - b.y)) if (s.k === 'lock') drawLocked(s.x, s.y, t, s.s);
-    drawFire(480, 440, t, dt);
-    for (const s of slots) if (s.k === 'hero') {
-        const on = s.i === sel, hov = hover && hover.hero === s.i;
-        drawHero(HEROES[s.i], s.x, s.y, t, s.s * (on ? 1.06 : hov ? 1.03 : 1), on);
-        text(HEROES[s.i].name, s.x, s.y + 30, 17, on ? GOLD : '#b9a98a', 'center');
-    } else text('PRÓXIMAMENTE', s.x, s.y + 28, 12, '#6e6354', 'center', '400');
-    vignette();
+    drawBackground(); vignette();
+    for (const s of slotList()) {
+        if (s.k === 'hero') drawCard(s, s.i === sel, hover && hover.hero === s.i);
+        else {
+            ctx.fillStyle = 'rgba(8,5,4,.75)'; ctx.fillRect(s.x, s.y, s.w, s.h); ctx.strokeStyle = '#4a3f2c'; ctx.lineWidth = 1.5; ctx.strokeRect(s.x, s.y, s.w, s.h);
+            text('?', s.x + s.w / 2, s.y + s.h / 2 + 14, 54, '#5c503a', 'center');
+            text('PRÓXIMAMENTE', s.x + s.w / 2, s.y + s.h - 18, 12, '#6e6354', 'center', '400');
+        }
+    }
 
     // título
     ctx.save(); ctx.shadowColor = 'rgba(255,120,30,.6)'; ctx.shadowBlur = 18;
-    text('MENA QUEST', 480, 70, 54, GOLD, 'center'); ctx.restore();
-    text('Acto I · El rescate de papá', 480, 100, 18, '#d9c9a3', 'center', '400');
-    text('Elegí a tu heroína', 480, 134, 14, '#a99a7c', 'center', '400', false);
+    text('MENA QUEST', 480, 66, 52, GOLD, 'center'); ctx.restore();
+    text('Acto I · El rescate de papá', 480, 96, 18, '#d9c9a3', 'center', '400');
+    text('Elegí a tu heroína', 480, 125, 14, '#a99a7c', 'center', '400', false);
 
     // panel inferior con los datos de la elegida
     const h = HEROES[sel];
@@ -112,7 +138,7 @@ requestAnimationFrame(frame);
 function pos(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
 function whatsAt(p) {
     for (const b of btns) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return { btn: b.label, b };
-    if (scene === 'select') for (const s of slotList()) if (s.k === 'hero' && Math.abs(p.x - s.x) < 70 && p.y > s.y - 230 * s.s && p.y < s.y + 40) return { hero: s.i };
+    if (scene === 'select') for (const s of slotList()) if (s.k === 'hero' && p.x >= s.x && p.x <= s.x + s.w && p.y >= s.y && p.y <= s.y + s.h) return { hero: s.i };
     return null;
 }
 cv.addEventListener('pointermove', e => { if (scene === 'fase1') ponerPuntero(pos(e)); hover = whatsAt(pos(e)); cv.style.cursor = hover ? 'pointer' : 'default'; });
