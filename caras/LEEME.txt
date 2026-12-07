@@ -1,0 +1,2 @@
+Acá van las fotos de las protagonistas (no se suben a GitHub: son fotos de las nenas).
+Las que usa el juego se indican en personajes.js (foto y cabeza).
